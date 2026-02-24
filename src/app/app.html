@@ -1,0 +1,201 @@
+<div
+  [ngClass]="currentTheme"
+  class="min-h-screen relative overflow-hidden transition-all duration-500">
+
+  <!-- 🌈 Background Gradient Layer -->
+  <div
+    class="absolute inset-0 -z-10 transition-all duration-500"
+    [ngClass]="{
+      'bg-gradient-to-br from-blue-200 via-purple-200 to-pink-200': currentTheme === 'light',
+      'bg-gradient-to-br from-gray-900 via-gray-800 to-black': currentTheme === 'dark'
+    }">
+  </div>
+
+  <!-- ✨ Blur Overlay -->
+  <div class="absolute inset-0 -z-10 backdrop-blur-3xl opacity-40"></div>
+
+  <div class="max-w-3xl mx-auto pt-10 px-4 text-black dark:text-white">
+
+    <!-- 🌙 Theme Toggle -->
+    <div class="flex justify-end mb-6">
+      <button
+        (click)="toggleTheme()"
+        class="px-4 py-2 rounded-xl 
+               bg-white/60 dark:bg-gray-700/60
+               backdrop-blur-md
+               hover:scale-105 transition-all duration-300">
+        {{ currentTheme === 'light' ? '🌙 Dark Mode' : '☀ Light Mode' }}
+      </button>
+    </div>
+
+    <!-- 🔄 Step Indicator -->
+    <div class="flex items-center justify-between mb-10">
+      <div *ngFor="let step of schema; let i = index" class="flex items-center w-full">
+
+        <div
+          class="flex items-center justify-center w-10 h-10 rounded-full font-bold text-white"
+          [ngClass]="{
+            'bg-orange-500': i === currentStep,
+            'bg-green-500': i < currentStep,
+            'bg-gray-400': i > currentStep
+          }"
+        >
+          <span *ngIf="i < currentStep">✓</span>
+          <span *ngIf="i >= currentStep">{{ i + 1 }}</span>
+        </div>
+
+        <div
+          *ngIf="i < schema.length - 1"
+          class="flex-1 h-1"
+          [ngClass]="{
+            'bg-green-500': i < currentStep,
+            'bg-gray-400': i >= currentStep
+          }">
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 📋 Form Card -->
+    <div
+      class="p-8 rounded-2xl shadow-2xl backdrop-blur-xl 
+             bg-white/70 dark:bg-gray-800/70 
+             border border-white/40 dark:border-gray-700 
+             transition-all duration-500">
+
+      <h2 class="text-2xl font-bold text-center mb-6">
+        {{ schema[currentStep].title }}
+      </h2>
+
+      <form [formGroup]="form">
+
+        <!-- STEP 1 & 2 -->
+        <ng-container *ngIf="currentStep < 2">
+
+          <div *ngFor="let field of schema[currentStep].fields" class="mb-4">
+
+            <label class="block mb-1 font-medium">
+              {{ field.label }}
+            </label>
+
+            <!-- Input -->
+            <input
+              *ngIf="field.type !== 'select'"
+              [type]="field.type"
+              [formControlName]="field.name"
+              class="w-full border p-2 rounded-lg 
+                     bg-white dark:bg-gray-700 
+                     focus:ring-2 focus:ring-orange-400"
+              [class.border-red-500]="form.get(field.name)?.invalid && form.get(field.name)?.touched"
+            />
+
+            <!-- Select -->
+            <select
+              *ngIf="field.type === 'select'"
+              [formControlName]="field.name"
+              class="w-full border p-2 rounded-lg 
+                     bg-white dark:bg-gray-700 
+                     focus:ring-2 focus:ring-orange-400"
+              [class.border-red-500]="form.get(field.name)?.invalid && form.get(field.name)?.touched"
+            >
+              <option value="">Select</option>
+              <option *ngFor="let option of field.options || []" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+
+            <!-- Error -->
+            <div
+              *ngIf="form.get(field.name)?.invalid && form.get(field.name)?.touched"
+              class="text-red-500 text-sm mt-1">
+              Invalid {{ field.label }}
+            </div>
+
+          </div>
+
+        </ng-container>
+
+        <!-- STEP 3 PREVIEW -->
+        <ng-container *ngIf="currentStep === 2">
+
+          <div class="space-y-6">
+
+            <div class="border p-4 rounded-xl bg-gray-50 dark:bg-gray-700">
+              <h3 class="font-bold mb-2">Personal Details</h3>
+              <p><strong>First Name:</strong> {{ form.value.firstName }}</p>
+              <p><strong>Last Name:</strong> {{ form.value.lastName }}</p>
+              <p><strong>Email:</strong> {{ form.value.email }}</p>
+              <p><strong>Gender:</strong> {{ form.value.gender }}</p>
+              <p><strong>Marital Status:</strong> {{ form.value.maritalStatus }}</p>
+              <p><strong>Date of Birth:</strong> {{ form.value.dob }}</p>
+              <p><strong>Father's Name:</strong> {{ form.value.fatherName }}</p>
+
+              <button
+                type="button"
+                (click)="goToStep(0)"
+                class="text-blue-500 underline text-sm mt-2">
+                Edit
+              </button>
+            </div>
+
+            <div class="border p-4 rounded-xl bg-gray-50 dark:bg-gray-700">
+              <h3 class="font-bold mb-2">Address Details</h3>
+              <p><strong>Address:</strong> {{ form.value.addressLine1 }}</p>
+              <p><strong>City:</strong> {{ form.value.city }}</p>
+              <p><strong>State:</strong> {{ form.value.state }}</p>
+              <p><strong>Country:</strong> {{ form.value.country }}</p>
+              <p><strong>Pincode:</strong> {{ form.value.pin }}</p>
+
+              <button
+                type="button"
+                (click)="goToStep(1)"
+                class="text-blue-500 underline text-sm mt-2">
+                Edit
+              </button>
+            </div>
+
+          </div>
+
+          <div class="mt-6">
+            <label class="flex items-center gap-2">
+              <input type="checkbox" formControlName="terms" />
+              I accept Terms & Conditions
+            </label>
+          </div>
+
+          <button
+            type="button"
+            (click)="submitForm()"
+            class="mt-6 w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg transition-all">
+            Submit
+          </button>
+
+        </ng-container>
+
+        <!-- Navigation -->
+        <div class="flex justify-between mt-6" *ngIf="currentStep < 2">
+
+          <button
+            type="button"
+            (click)="previousStep()"
+            *ngIf="currentStep > 0"
+            class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded-lg">
+            Back
+          </button>
+
+          <button
+            type="button"
+            (click)="nextStep()"
+            class="ml-auto bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg transition-all">
+            Next
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>
